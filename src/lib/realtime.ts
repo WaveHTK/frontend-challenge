@@ -13,8 +13,9 @@ export interface SimulateNftChangeOptions {
   stockDelta?: number;
 }
 
+const CONFIGURED_REALTIME_URL = import.meta.env.VITE_REALTIME_URL?.trim() || '';
 const REALTIME_SOCKET_URL =
-  import.meta.env.VITE_REALTIME_URL || 'wss://realtime.junglegaming.local';
+  CONFIGURED_REALTIME_URL || (import.meta.env.DEV ? 'wss://realtime.junglegaming.local' : '');
 
 class RealtimeManager {
   private socket: Socket | null = null;
@@ -34,6 +35,12 @@ class RealtimeManager {
       this.resetSessionState(sessionScope);
     }
 
+    if (!REALTIME_SOCKET_URL) {
+      this.cleanupTransports();
+      this.setStatus('disconnected');
+      return;
+    }
+
     this.shouldStayConnected = true;
 
     if (this.socket?.connected || this.fallbackWs?.readyState === WebSocket.OPEN) {
@@ -48,7 +55,7 @@ class RealtimeManager {
       const socket = io(REALTIME_SOCKET_URL, {
         transports: ['websocket', 'polling'],
         reconnection: true,
-        reconnectionAttempts: 5,
+        reconnectionAttempts: 3,
         reconnectionDelay: 600,
         auth: sessionScope ? { sessionScope } : undefined,
       });
@@ -99,7 +106,7 @@ class RealtimeManager {
   }
 
   private openMswWebSocketFallback(): void {
-    if (!this.shouldStayConnected) return;
+    if (!this.shouldStayConnected || !REALTIME_SOCKET_URL) return;
     if (
       this.fallbackWs &&
       (this.fallbackWs.readyState === WebSocket.OPEN ||
@@ -126,7 +133,7 @@ class RealtimeManager {
           window.clearTimeout(this.reconnectTimer);
         }
         this.reconnectTimer = window.setTimeout(() => {
-          if (this.shouldStayConnected) {
+          if (this.shouldStayConnected && REALTIME_SOCKET_URL) {
             this.openMswWebSocketFallback();
           }
         }, 1200);
@@ -254,6 +261,11 @@ class RealtimeManager {
   }
 
   public emitSimulatedNftChange(options: SimulateNftChangeOptions): void {
+    if (!REALTIME_SOCKET_URL) {
+      this.reconcileActiveResources();
+      return;
+    }
+
     const payload = JSON.stringify({
       type: 'SIMULATE_NFT_CHANGE',
       nftId: options.nftId,
