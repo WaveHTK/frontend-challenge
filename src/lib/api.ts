@@ -285,6 +285,21 @@ function hasActiveSession(): boolean {
   }
 }
 
+function createUnauthorizedAxiosError(config: InternalAxiosRequestConfig): AxiosError {
+  const payload: ApiErrorResponse = {
+    code: 'UNAUTHORIZED',
+    message: 'Sessão encerrada.',
+  };
+  const err = new AxiosError('Unauthorized', 'ERR_BAD_REQUEST', config, undefined, {
+    status: 401,
+    statusText: 'Unauthorized',
+    headers: {},
+    config,
+    data: payload,
+  });
+  return err;
+}
+
 function handleMockRequest(config: InternalAxiosRequestConfig): unknown {
   const method = (config.method ?? 'get').toLowerCase();
   const rawUrl = config.url ?? '';
@@ -479,9 +494,7 @@ function handleMockRequest(config: InternalAxiosRequestConfig): unknown {
   // --- Profile ---
   if (path === '/profile' && method === 'get') {
     if (!hasActiveSession()) {
-      throw Object.assign(new Error('Unauthorized'), {
-        isMockUnauthorized: true,
-      });
+      throw createUnauthorizedAxiosError(config);
     }
     return { profile: db.profile };
   }
@@ -603,38 +616,25 @@ function handleMockRequest(config: InternalAxiosRequestConfig): unknown {
 apiClient.interceptors.response.use(
   (response) => response,
   (error: unknown) => {
-    if (
-      error &&
-      typeof error === 'object' &&
-      'isMockUnauthorized' in error &&
-      (error as { isMockUnauthorized?: boolean }).isMockUnauthorized
-    ) {
-      const authErrorPayload: ApiErrorResponse = {
-        code: 'UNAUTHORIZED',
-        message: 'Sessão encerrada.',
-      };
-      return Promise.reject(
-        new AxiosError('Unauthorized', 'ERR_BAD_REQUEST', undefined, undefined, {
-          status: 401,
-          statusText: 'Unauthorized',
-          headers: {},
-          config: {} as InternalAxiosRequestConfig,
-          data: authErrorPayload,
-        }),
-      );
-    }
-
     if (error instanceof AxiosError && error.config) {
+      if (error.response?.status === 401) {
+        return Promise.reject(error);
+      }
       const status = error.response?.status;
       if (status === 404 || !error.response) {
-        const mockResponse: AxiosResponse = {
-          data: handleMockRequest(error.config),
-          status: 200,
-          statusText: 'OK (Mock LocalStorage)',
-          headers: {},
-          config: error.config,
-        };
-        return Promise.resolve(mockResponse);
+        try {
+          const data = handleMockRequest(error.config);
+          const mockResponse: AxiosResponse = {
+            data,
+            status: 200,
+            statusText: 'OK (Mock LocalStorage)',
+            headers: {},
+            config: error.config,
+          };
+          return Promise.resolve(mockResponse);
+        } catch (mockErr) {
+          return Promise.reject(mockErr);
+        }
       }
     }
     return Promise.reject(error);
