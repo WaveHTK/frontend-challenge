@@ -1,3 +1,4 @@
+import { NftArtwork } from '../features/marketplace/NftArtwork';
 import { useEffect, useState, type FormEvent } from 'react';
 import {
   ArrowLeft,
@@ -125,10 +126,11 @@ export function HomePage({
           <div className="lg:col-span-5">
             {featured ? (
               <div className="rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-bg-elevated)] p-4 shadow-2xl">
-                <img
-                  src={featured.imageUrl}
+                <NftArtwork
+                  nftId={featured.id}
+                  imageUrl={featured.imageUrl}
                   alt={featured.title}
-                  className="aspect-square w-full rounded-xl object-cover"
+                  className="rounded-xl"
                 />
                 <div className="mt-4 flex items-center justify-between gap-2">
                   <div>
@@ -202,10 +204,11 @@ export function HomePage({
                     onClick={() => onNavigate(`/nfts/${nft.id}`)}
                     className="group block w-full overflow-hidden rounded-xl text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)]"
                   >
-                    <img
-                      src={nft.imageUrl}
+                    <NftArtwork
+                      nftId={nft.id}
+                      imageUrl={nft.imageUrl}
                       alt={nft.title}
-                      className="aspect-square w-full object-cover transition duration-300 group-hover:scale-105"
+                      className="transition duration-300 group-hover:scale-105"
                     />
                   </button>
                   <div className="mt-3 flex items-center justify-between gap-2">
@@ -413,10 +416,11 @@ export function CatalogPage({
                   onClick={() => onNavigate(`/nfts/${nft.id}`)}
                   className="group block w-full overflow-hidden rounded-xl text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)]"
                 >
-                  <img
-                    src={nft.imageUrl}
+                  <NftArtwork
+                    nftId={nft.id}
+                    imageUrl={nft.imageUrl}
                     alt={nft.title}
-                    className="aspect-square w-full object-cover transition duration-300 group-hover:scale-105"
+                    className="transition duration-300 group-hover:scale-105"
                   />
                 </button>
                 <div className="mt-3 flex items-center justify-between gap-2">
@@ -539,11 +543,12 @@ export function NftDetailPage({
 
       <div className="grid gap-8 lg:grid-cols-12">
         <div className="space-y-3 lg:col-span-6">
-          <div className="overflow-hidden rounded-3xl border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)]">
-            <img
-              src={selectedImage || nft.imageUrl}
+          <div className="overflow-hidden rounded-3xl border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] p-2">
+            <NftArtwork
+              nftId={nft.id}
+              imageUrl={selectedImage || nft.imageUrl}
               alt={nft.title}
-              className="aspect-square w-full object-cover"
+              className="rounded-2xl"
             />
           </div>
           {nft.gallery.length > 1 && (
@@ -553,16 +558,17 @@ export function NftDetailPage({
                   key={idx}
                   type="button"
                   onClick={() => setSelectedImage(img)}
-                  className={`overflow-hidden rounded-xl border ${
+                  className={`w-16 overflow-hidden rounded-xl border p-0.5 ${
                     (selectedImage || nft.imageUrl) === img
                       ? 'border-[var(--color-accent)]'
                       : 'border-[var(--color-border-subtle)]'
                   }`}
                 >
-                  <img
-                    src={img}
+                  <NftArtwork
+                    nftId={nft.id}
+                    imageUrl={img}
                     alt={`${nft.title} vista ${idx + 1}`}
-                    className="h-16 w-16 object-cover"
+                    className="rounded-lg"
                   />
                 </button>
               ))}
@@ -795,11 +801,13 @@ export function CartPage({
             className="flex flex-col justify-between gap-4 rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] p-4 sm:flex-row sm:items-center"
           >
             <div className="flex items-center gap-4">
-              <img
-                src={item.imageUrl}
-                alt={item.title}
-                className="h-20 w-20 rounded-xl object-cover"
-              />
+              <div className="h-20 w-20 shrink-0 overflow-hidden rounded-xl">
+                <NftArtwork
+                  nftId={item.nftId}
+                  imageUrl={item.imageUrl}
+                  alt={item.title}
+                />
+              </div>
               <div>
                 <span className="text-xs text-[var(--color-text-muted)]">{item.collection}</span>
                 <h2 className="text-base font-bold">{item.title}</h2>
@@ -1294,11 +1302,13 @@ export function OrderDetailPage({
               className="flex items-center justify-between rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] p-3 text-sm"
             >
               <div className="flex items-center gap-3">
-                <img
-                  src={item.imageUrl}
-                  alt={item.title}
-                  className="h-12 w-12 rounded-lg object-cover"
-                />
+                <div className="h-12 w-12 shrink-0 overflow-hidden rounded-lg">
+                  <NftArtwork
+                    nftId={item.nftId}
+                    imageUrl={item.imageUrl}
+                    alt={item.title}
+                  />
+                </div>
                 <div>
                   <p className="font-bold">{item.title}</p>
                   <p className="text-xs text-[var(--color-text-muted)]">

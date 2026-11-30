@@ -2,6 +2,12 @@ export type NetworkId = 'ethereum' | 'polygon' | 'solana';
 
 export type OrderStatus = 'pending' | 'confirmed' | 'rejected';
 
+export type NftArtVariant =
+  | 'amber-relic'
+  | 'obsidian-forge'
+  | 'dune-monolith'
+  | 'ember-dusk';
+
 export interface NftEdition {
   id: string;
   label: string;
@@ -16,6 +22,7 @@ export interface NftItem {
   collection: string;
   network: NetworkId;
   imageUrl: string;
+  artVariant?: NftArtVariant;
   gallery: string[];
   description: string;
   creatorName: string;
@@ -34,6 +41,7 @@ export interface CartItem {
   collection: string;
   network: NetworkId;
   imageUrl: string;
+  artVariant?: NftArtVariant;
   unitPriceEth: string;
   quantity: number;
   availableStock: number;
