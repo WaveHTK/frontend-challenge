@@ -274,6 +274,17 @@ function syncNftStock(db: MockDatabase, nftId: string, editionId?: string): void
   );
 }
 
+function hasActiveSession(): boolean {
+  const rawSession = localStorage.getItem(SESSION_STORAGE_KEY);
+  if (!rawSession) return false;
+  try {
+    const parsed = JSON.parse(rawSession) as { token?: string };
+    return Boolean(parsed?.token);
+  } catch {
+    return false;
+  }
+}
+
 function handleMockRequest(config: InternalAxiosRequestConfig): unknown {
   const method = (config.method ?? 'get').toLowerCase();
   const rawUrl = config.url ?? '';
@@ -467,6 +478,11 @@ function handleMockRequest(config: InternalAxiosRequestConfig): unknown {
 
   // --- Profile ---
   if (path === '/profile' && method === 'get') {
+    if (!hasActiveSession()) {
+      throw Object.assign(new Error('Unauthorized'), {
+        isMockUnauthorized: true,
+      });
+    }
     return { profile: db.profile };
   }
 
@@ -545,6 +561,7 @@ function handleMockRequest(config: InternalAxiosRequestConfig): unknown {
   }
 
   if (path === '/auth/logout' && method === 'post') {
+    localStorage.removeItem(SESSION_STORAGE_KEY);
     return { ok: true };
   }
 
@@ -567,6 +584,7 @@ function handleMockRequest(config: InternalAxiosRequestConfig): unknown {
     saveDb(fresh);
 
     if (scenario === 'expired-session') {
+      localStorage.removeItem(SESSION_STORAGE_KEY);
       return { ok: true, scenario, session: null };
     }
 
@@ -575,6 +593,7 @@ function handleMockRequest(config: InternalAxiosRequestConfig): unknown {
       expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
       user: fresh.profile,
     };
+    localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
     return { ok: true, scenario, session };
   }
 
@@ -584,6 +603,27 @@ function handleMockRequest(config: InternalAxiosRequestConfig): unknown {
 apiClient.interceptors.response.use(
   (response) => response,
   (error: unknown) => {
+    if (
+      error &&
+      typeof error === 'object' &&
+      'isMockUnauthorized' in error &&
+      (error as { isMockUnauthorized?: boolean }).isMockUnauthorized
+    ) {
+      const authErrorPayload: ApiErrorResponse = {
+        code: 'UNAUTHORIZED',
+        message: 'Sessão encerrada.',
+      };
+      return Promise.reject(
+        new AxiosError('Unauthorized', 'ERR_BAD_REQUEST', undefined, undefined, {
+          status: 401,
+          statusText: 'Unauthorized',
+          headers: {},
+          config: {} as InternalAxiosRequestConfig,
+          data: authErrorPayload,
+        }),
+      );
+    }
+
     if (error instanceof AxiosError && error.config) {
       const status = error.response?.status;
       if (status === 404 || !error.response) {
